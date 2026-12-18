@@ -18,6 +18,7 @@ export interface DayInfo {
   dayOfMonth: number
   state: DayState
   hasGoldDot: boolean
+  isPast?: boolean
   reserverName?: string
   reservationId?: string
 }
@@ -35,9 +36,10 @@ export function getDayInfo(
 ): DayInfo {
   const today = todayISO()
   const hasGoldDot = date === today
+  const isPast = date < today
 
   // 1. Pasado (excluyendo hoy) — admin puede seleccionar días pasados
-  if (!isAdmin && date < today) {
+  if (!isAdmin && isPast) {
     return { date, dayOfMonth, state: 'past', hasGoldDot: false }
   }
 
@@ -48,13 +50,13 @@ export function getDayInfo(
   if (coveringReservation) {
     const u = coveringReservation.user
     const reserverName = u ? `${u.first_name} ${u.last_name}` : 'Reservado'
-    return { date, dayOfMonth, state: 'reserved', hasGoldDot, reserverName, reservationId: coveringReservation.id }
+    return { date, dayOfMonth, state: 'reserved', hasGoldDot, isPast, reserverName, reservationId: coveringReservation.id }
   }
 
   // 3. Agosto bloqueado
   const isAugust = date.substring(5, 7) === '08'
   if (isAugust && augustFamilyId !== null && currentUser.family_id !== augustFamilyId) {
-    return { date, dayOfMonth, state: 'august-blocked', hasGoldDot }
+    return { date, dayOfMonth, state: 'august-blocked', hasGoldDot, isPast }
   }
 
   // 4. Días disfrutados el año anterior (asume fechas con año de 4 dígitos, rango 1000–9999)
@@ -66,19 +68,19 @@ export function getDayInfo(
       prevYearDate < r.check_out
     )
     if (blockedByPrevYear) {
-      return { date, dayOfMonth, state: 'prev-year-blocked', hasGoldDot }
+      return { date, dayOfMonth, state: 'prev-year-blocked', hasGoldDot, isPast }
     }
   }
 
   // 5. Selección activa
   if (date === selectedStart) {
-    return { date, dayOfMonth, state: 'selected-start', hasGoldDot }
+    return { date, dayOfMonth, state: 'selected-start', hasGoldDot, isPast }
   }
   if (date === selectedEnd) {
-    return { date, dayOfMonth, state: 'selected-end', hasGoldDot }
+    return { date, dayOfMonth, state: 'selected-end', hasGoldDot, isPast }
   }
   if (selectedStart && selectedEnd && date > selectedStart && date < selectedEnd) {
-    return { date, dayOfMonth, state: 'in-range', hasGoldDot }
+    return { date, dayOfMonth, state: 'in-range', hasGoldDot, isPast }
   }
 
   // 6. Hoy disponible
@@ -86,7 +88,7 @@ export function getDayInfo(
     return { date, dayOfMonth, state: 'today', hasGoldDot: true }
   }
 
-  return { date, dayOfMonth, state: 'available', hasGoldDot: false }
+  return { date, dayOfMonth, state: 'available', hasGoldDot: false, isPast }
 }
 
 export function isDaySelectable(state: DayState): boolean {

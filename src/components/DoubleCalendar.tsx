@@ -412,7 +412,7 @@ function ReservationSpan({
 // ---- DayCell ----
 
 function DayCell({ info, onClick }: { info: DayInfo; onClick: () => void }) {
-  const { state, dayOfMonth, hasGoldDot } = info
+  const { state, dayOfMonth, hasGoldDot, isPast } = info
   const selectable = isDaySelectable(state)
 
   const baseClass = 'relative flex items-center justify-center h-16 w-full text-sm rounded-lg transition-colors'
@@ -429,6 +429,9 @@ function DayCell({ info, onClick }: { info: DayInfo; onClick: () => void }) {
     'available':         'text-navy cursor-pointer hover:bg-blue/10',
   }
 
+  // Días pasados seleccionables (solo admin): sombreado + número tachado
+  const pastSelectableClass = isPast && state !== 'past' ? 'opacity-50' : ''
+
   const stripedStyle =
     state === 'august-blocked'
       ? { background: 'repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(106,122,136,0.15) 4px, rgba(106,122,136,0.15) 8px)' }
@@ -442,10 +445,12 @@ function DayCell({ info, onClick }: { info: DayInfo; onClick: () => void }) {
       tabIndex={selectable ? 0 : undefined}
       onClick={selectable ? onClick : undefined}
       onKeyDown={selectable ? (e) => { if (e.key === 'Enter' || e.key === ' ') onClick() } : undefined}
-      className={`${baseClass} ${stateClasses[state]}`}
+      className={`${baseClass} ${stateClasses[state]} ${pastSelectableClass}`}
       style={stripedStyle}
     >
-      {dayOfMonth}
+      <span className={isPast && state !== 'past' ? 'line-through decoration-1' : undefined}>
+        {dayOfMonth}
+      </span>
       {hasGoldDot && (
         <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-gold" />
       )}
