@@ -31,12 +31,13 @@ export function getDayInfo(
   userPrevYearReservations: Reservation[],
   selectedStart: string | null,
   selectedEnd: string | null,
+  isAdmin?: boolean,
 ): DayInfo {
   const today = todayISO()
   const hasGoldDot = date === today
 
-  // 1. Pasado (excluyendo hoy)
-  if (date < today) {
+  // 1. Pasado (excluyendo hoy) — admin puede seleccionar días pasados
+  if (!isAdmin && date < today) {
     return { date, dayOfMonth, state: 'past', hasGoldDot: false }
   }
 

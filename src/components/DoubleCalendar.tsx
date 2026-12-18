@@ -15,6 +15,7 @@ interface DoubleCalendarProps {
   userPrevYearReservations: Reservation[]
   forUser?:                 User
   hasActiveReservation?:    boolean
+  isAdmin?:                 boolean
 }
 
 export function DoubleCalendar({
@@ -24,6 +25,7 @@ export function DoubleCalendar({
   userPrevYearReservations = [],
   forUser,
   hasActiveReservation = false,
+  isAdmin = false,
 }: DoubleCalendarProps) {
   const router = useRouter()
   const now = new Date()
@@ -43,7 +45,8 @@ export function DoubleCalendar({
 
   const currentYear  = now.getFullYear()
   const currentMonth = now.getMonth() + 1
-  const canGoBack = !(leftYear === currentYear && leftMonth === currentMonth)
+  // Admin puede navegar a meses pasados para registrar reservas retroactivas
+  const canGoBack = isAdmin || !(leftYear === currentYear && leftMonth === currentMonth)
 
   function prevMonth() {
     if (!canGoBack) return
@@ -147,7 +150,7 @@ export function DoubleCalendar({
 
         {/* Aviso reserva activa */}
         {hasActiveReservation && (
-          <div className="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-lg px-4 py-2.5">
+          <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-2.5">
             No puedes realizar otra reserva debido a que tienes una reserva activa.
           </div>
         )}
@@ -171,6 +174,7 @@ export function DoubleCalendar({
             selectedStart={selectedStart}
             selectedEnd={selectedEnd}
             onDayClick={handleDayClick}
+            isAdmin={isAdmin}
           />
           <MonthGrid
             year={rightYear}
@@ -182,6 +186,7 @@ export function DoubleCalendar({
             selectedStart={selectedStart}
             selectedEnd={selectedEnd}
             onDayClick={handleDayClick}
+            isAdmin={isAdmin}
           />
         </div>
 
@@ -214,6 +219,7 @@ interface MonthGridProps {
   selectedStart: string | null
   selectedEnd: string | null
   onDayClick: (date: string, info: DayInfo) => void
+  isAdmin?: boolean
 }
 
 type Slot = { date: string; dayOfMonth: number } | null
@@ -235,7 +241,7 @@ function buildWeeks(days: { date: string; dayOfMonth: number }[], offset: number
 
 function MonthGrid({
   year, month, reservations, currentUser, augustFamilyId,
-  userPrevYearReservations, selectedStart, selectedEnd, onDayClick,
+  userPrevYearReservations, selectedStart, selectedEnd, onDayClick, isAdmin,
 }: MonthGridProps) {
   const days  = getDaysInMonth(year, month)
   const weeks = buildWeeks(days, getMonthStartDayOffset(year, month))
@@ -265,6 +271,7 @@ function MonthGrid({
           selectedStart={selectedStart}
           selectedEnd={selectedEnd}
           onDayClick={onDayClick}
+          isAdmin={isAdmin}
         />
       ))}
     </div>
@@ -282,6 +289,7 @@ interface WeekRowProps {
   selectedStart: string | null
   selectedEnd: string | null
   onDayClick: (date: string, info: DayInfo) => void
+  isAdmin?: boolean
 }
 
 function nextDayISO(date: string): string {
@@ -292,7 +300,7 @@ function nextDayISO(date: string): string {
 
 function WeekRow({
   slots, reservations, currentUser, augustFamilyId,
-  userPrevYearReservations, selectedStart, selectedEnd, onDayClick,
+  userPrevYearReservations, selectedStart, selectedEnd, onDayClick, isAdmin,
 }: WeekRowProps) {
   const cells: React.ReactNode[] = []
   let i = 0
@@ -306,7 +314,7 @@ function WeekRow({
       continue
     }
 
-    const info = getDayInfo(slot.date, slot.dayOfMonth, reservations, currentUser, augustFamilyId, userPrevYearReservations, selectedStart, selectedEnd)
+    const info = getDayInfo(slot.date, slot.dayOfMonth, reservations, currentUser, augustFamilyId, userPrevYearReservations, selectedStart, selectedEnd, isAdmin)
 
     if (info.state === 'reserved' && info.reservationId) {
       // Contar días consecutivos de la misma reserva en esta semana
@@ -314,7 +322,7 @@ function WeekRow({
       while (i + span < 7) {
         const next = slots[i + span]
         if (!next) break
-        const nextInfo = getDayInfo(next.date, next.dayOfMonth, reservations, currentUser, augustFamilyId, userPrevYearReservations, selectedStart, selectedEnd)
+        const nextInfo = getDayInfo(next.date, next.dayOfMonth, reservations, currentUser, augustFamilyId, userPrevYearReservations, selectedStart, selectedEnd, isAdmin)
         if (nextInfo.state === 'reserved' && nextInfo.reservationId === info.reservationId) {
           span++
         } else {

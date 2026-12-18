@@ -86,7 +86,7 @@ export default async function CalendarioPage({
       </div>
 
       {!effectiveUser.family_id && (
-        <div className="bg-amber-50 border border-amber-200 text-amber-800 text-sm rounded-lg px-4 py-3">
+        <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">
           Tu cuenta todavía no tiene una familia asignada. Contacta con el administrador para poder hacer reservas.
         </div>
       )}
@@ -113,6 +113,7 @@ export default async function CalendarioPage({
         userPrevYearReservations={userPrevYearReservations}
         forUser={forUser ?? undefined}
         hasActiveReservation={hasActiveReservation}
+        isAdmin={user.role === 'admin'}
       />
     </div>
   )
